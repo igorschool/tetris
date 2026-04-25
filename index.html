@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Grammar Tetris: Retro Console Edition</title>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --console-red: #d32f2f;
+            --console-dark-red: #9a0007;
+            --screen-bg: #22234b;
+            --neon-noun: #00f2ff;
+            --neon-verb: #7000ff;
+            --neon-adj: #ff007a;
+            --text-color: #ffffff;
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+        }
+
+        body {
+            margin: 0;
+            background-color: #1a1a1a;
+            color: var(--text-color);
+            font-family: 'Press Start 2P', cursive;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            overflow: hidden;
+        }
+
+        #console-body {
+            background-color: var(--console-red);
+            padding: 20px 15px 40px 15px;
+            border-radius: 15px 15px 50px 15px;
+            border-bottom: 10px solid var(--console-dark-red);
+            border-right: 6px solid var(--console-dark-red);
+            box-shadow: 0 15px 40px rgba(0,0,0,0.6);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            width: 95vw;
+            max-width: 400px;
+            position: relative;
+            transition: transform 0.1s;
+        }
+
+        #game-screen-wrapper {
+            background-color: #000;
+            padding: 10px;
+            border-radius: 8px;
+            border: 4px solid #333;
+            width: 100%;
+        }
+
+        #game-container {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 3 / 4;
+            background-color: var(--screen-bg);
+            background-image: radial-gradient(rgba(255, 255, 255, 0.1) 1.5px, transparent 1.5px);
+            background-size: 20px 20px;
+            overflow: hidden;
+            border: 2px solid #000;
+        }
+
+        #menu-screen {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: var(--screen-bg);
+            z-index: 200;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 15px;
+            text-align: center;
+            overflow-y: auto;
+        }
+
+        #menu-screen h1 {
+            font-size: 14px;
+            color: #ffeb3b;
+            text-shadow: 3px 3px 0 #000;
+            margin: 5px 0 10px 0;
+            line-height: 1.4;
+        }
+
+        .input-group {
+            margin-bottom: 6px;
+            width: 100%;
+            text-align: left;
+        }
+
+        .input-group label {
+            font-size: 7px;
+            margin-bottom: 3px;
+            display: block;
+        }
+
+        textarea {
+            width: 100%;
+            height: 35px;
+            background: #111;
+            color: #fff;
+            border: 2px solid #555;
+            padding: 5px;
+            font-family: 'Press Start 2P', cursive;
+            font-size: 7px;
+            resize: none;
+            user-select: text;
+        }
+
+        .settings-row {
+            display: flex;
+            gap: 10px;
+            width: 100%;
+            margin: 5px 0;
+        }
+
+        .settings-box {
+            flex: 1;
+            text-align: left;
+        }
+
+        .settings-box label {
+            font-size: 6px;
+            color: #ccc;
+            display: block;
+            margin-bottom: 5px;
+        }
+
+        select {
+            width: 100%;
+            background: #222;
+            color: #fff;
+            border: 2px solid #444;
+            padding: 6px;
+            font-family: 'Press Start 2P', cursive;
+            font-size: 7px;
+            outline: none;
+            cursor: pointer;
+        }
+
+        .start-btn {
+            background: #4caf50;
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            font-family: 'Press Start 2P', cursive;
+            font-size: 10px;
+            cursor: pointer;
+            box-shadow: 0 4px 0 #2e7d32;
+            margin-top: 10px;
+            width: 100%;
+        }
+
+        .start-btn:active {
+            transform: translateY(2px);
+            box-shadow: 0 2px 0 #2e7d32;
+        }
+
+        #falling-word {
+            position: absolute;
+            top: -50px;
+            padding: 6px 10px;
+            background: #fff;
+            color: #000;
+            border: 2px solid #000;
+            font-size: 8px;
+            white-space: nowrap;
+            z-index: 10;
+        }
+
+        .stack-container {
+            position: absolute;
+            bottom: 50px;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            pointer-events: none;
+        }
+
+        .column-stack {
+            flex: 1;
+            display: flex;
+            flex-direction: column-reverse;
+            align-items: center;
+            gap: 2px;
+        }
+
+        .stacked-block {
+            width: 85%;
+            height: 22px;
+            border: 2px solid #000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 6px;
+            color: white;
+            text-shadow: 1px 1px 0 rgba(0,0,0,0.5);
+            animation: popIn 0.2s ease-out;
+        }
+
+        @keyframes popIn {
+            0% { transform: scale(0.5); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .bin-area {
+            position: absolute;
+            bottom: 0;
+            width: 100%;
+            height: 50px;
+            display: flex;
+            background: rgba(0,0,0,0.4);
+            border-top: 3px solid #000;
+        }
+
+        .bin {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 7px;
+            text-align: center;
+            border-right: 2px solid #000;
+        }
+
+        .bin:last-child { border-right: none; }
+        .bin.noun { color: var(--neon-noun); }
+        .bin.verb { color: var(--neon-verb); }
+        .bin.adj { color: var(--neon-adj); }
+
+        #controls-area {
+            width: 100%;
+            margin-top: 25px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            padding: 0 5px;
+        }
+
+        .d-pad-grid {
+            display: flex;
+            gap: 10px;
+        }
+
+        .square-btn {
+            width: 45px;
+            height: 45px;
+            background: #222;
+            border: 3px solid #000;
+            border-radius: 8px;
+            cursor: pointer;
+            position: relative;
+            box-shadow: 0 4px 0 #000;
+        }
+
+        .square-btn:active {
+            transform: translateY(2px);
+            box-shadow: 0 2px 0 #000;
+        }
+
+        .square-btn::after {
+            content: '';
+            position: absolute;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            border: 8px solid transparent;
+        }
+
+        .btn-left::after { border-right-color: #444; margin-left: -5px; }
+        .btn-right::after { border-left-color: #444; margin-left: 5px; }
+
+        .select-section {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin-top: 10px;
+        }
+
+        .select-pill {
+            width: 35px;
+            height: 12px;
+            background: #666;
+            border: 2px solid #000;
+            border-radius: 10px;
+        }
+
+        .action-btns {
+            display: flex;
+            gap: 10px;
+            transform: rotate(-15deg) translateY(-5px);
+        }
+
+        .circle-btn {
+            width: 45px;
+            height: 45px;
+            background: #222;
+            border-radius: 50%;
+            border: 3px solid #000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            box-shadow: 0 4px 0 #000;
+            cursor: pointer;
+        }
+
+        #score-panel {
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            font-size: 8px;
+            color: #0f0;
+            z-index: 15;
+        }
+
+        .game-over {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.9);
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 300;
+        }
+
+        .shake {
+            animation: shakeAnim 0.2s ease-in-out;
+        }
+
+        @keyframes shakeAnim {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="console-body">
+        <div id="game-screen-wrapper">
+            <div id="game-container">
+                <div id="score-panel">SCORE: 0</div>
+                
+                <div id="menu-screen">
+                    <h1>GRAMMAR<br>TETRIS</h1>
+                    <div class="input-group">
+                        <label style="color:var(--neon-noun)">NOUNS:</label>
+                        <textarea id="input-nouns">Cat, City, Book, Friend, Tree</textarea>
+                    </div>
+                    <div class="input-group">
+                        <label style="color:var(--neon-verb)">VERBS:</label>
+                        <textarea id="input-verbs">Run, Eat, Sleep, Talk, Play</textarea>
+                    </div>
+                    <div class="input-group">
+                        <label style="color:var(--neon-adj)">ADJECTIVES:</label>
+                        <textarea id="input-adj">Big, Fast, Happy, Red, Cold</textarea>
+                    </div>
+
+                    <div class="settings-row">
+                        <div class="settings-box">
+                            <label>SPEED:</label>
+                            <select id="speed-select">
+                                <option value="1.2">EASY</option>
+                                <option value="2.0" selected>NORMAL</option>
+                                <option value="3.5">HARD</option>
+                            </select>
+                        </div>
+                        <div class="settings-box">
+                            <label>SOUND:</label>
+                            <select id="sound-select">
+                                <option value="on" selected>ON</option>
+                                <option value="off">OFF</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <button class="start-btn" onclick="startGame()">START GAME</button>
+                </div>
+
+                <div id="falling-word">...</div>
+
+                <div class="stack-container">
+                    <div class="column-stack" id="stack-0"></div>
+                    <div class="column-stack" id="stack-1"></div>
+                    <div class="column-stack" id="stack-2"></div>
+                </div>
+
+                <div class="bin-area">
+                    <div class="bin noun">NOUN</div>
+                    <div class="bin verb">VERB</div>
+                    <div class="bin adj">ADJ</div>
+                </div>
+
+                <div class="game-over" id="game-over">
+                    <h2 style="color: red; font-size: 12px;">SYSTEM OVERLOAD</h2>
+                    <p style="font-size: 8px; margin: 10px 0;">PTS: <span id="final-score">0</span></p>
+                    <button class="start-btn" style="width: auto;" onclick="location.reload()">RESTART</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="controls-area">
+            <div class="d-pad-grid">
+                <div class="square-btn btn-left" onmousedown="handleMove(-1)" ontouchstart="handleMove(-1)"></div>
+                <div class="square-btn btn-right" onmousedown="handleMove(1)" ontouchstart="handleMove(1)"></div>
+            </div>
+            
+            <div class="select-section">
+                <div class="select-pill"></div>
+                <span style="font-size: 6px; color: #000; margin-top: 4px; font-weight: bold;">SELECT</span>
+            </div>
+
+            <div class="action-btns">
+                <div class="circle-btn" onmousedown="handleMove(1)" ontouchstart="handleMove(1)">B</div>
+                <div class="circle-btn" onmousedown="handleMove(-1)" ontouchstart="handleMove(-1)">A</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- Звуковой движок (8-bit Synth) ---
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        let soundEnabled = true;
+
+        function playSound(type) {
+            if (!soundEnabled) return;
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+
+            const now = audioCtx.currentTime;
+
+            switch(type) {
+                case 'move':
+                    osc.type = 'square';
+                    osc.frequency.setValueAtTime(150, now);
+                    osc.frequency.exponentialRampToValueAtTime(100, now + 0.1);
+                    gain.gain.setValueAtTime(0.1, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.1);
+                    osc.start();
+                    osc.stop(now + 0.1);
+                    break;
+                case 'success':
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(400, now);
+                    osc.frequency.exponentialRampToValueAtTime(800, now + 0.2);
+                    gain.gain.setValueAtTime(0.2, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.2);
+                    osc.start();
+                    osc.stop(now + 0.2);
+                    break;
+                case 'error':
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(120, now);
+                    osc.frequency.linearRampToValueAtTime(40, now + 0.3);
+                    gain.gain.setValueAtTime(0.2, now);
+                    gain.gain.linearRampToValueAtTime(0.01, now + 0.3);
+                    osc.start();
+                    osc.stop(now + 0.3);
+                    break;
+                case 'start':
+                    osc.type = 'square';
+                    osc.frequency.setValueAtTime(200, now);
+                    osc.frequency.exponentialRampToValueAtTime(600, now + 0.1);
+                    osc.frequency.exponentialRampToValueAtTime(400, now + 0.2);
+                    gain.gain.setValueAtTime(0.1, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.2);
+                    osc.start();
+                    osc.stop(now + 0.2);
+                    break;
+            }
+        }
+
+        // --- Игровая логика ---
+        let gameWords = [];
+        let score = 0;
+        let baseSpeed = 2.0;
+        let currentSpeed = 2.0;
+        let gameActive = false;
+        let column = 1;
+        let posY = -50;
+        let currentWord = null;
+        const stacks = [0, 0, 0];
+        const MAX_STACK = 15;
+        const colors = ['var(--neon-noun)', 'var(--neon-verb)', 'var(--neon-adj)'];
+
+        const wordEl = document.getElementById('falling-word');
+        const scoreEl = document.getElementById('score-panel');
+        const consoleBody = document.getElementById('console-body');
+
+        function startGame() {
+            gameWords = [];
+            const cats = [
+                document.getElementById('input-nouns').value,
+                document.getElementById('input-verbs').value,
+                document.getElementById('input-adj').value
+            ];
+
+            cats.forEach((text, i) => {
+                text.split(/[, \n]+/).filter(w => w.trim()).forEach(w => {
+                    gameWords.push({ t: w.trim().toUpperCase(), c: i });
+                });
+            });
+
+            if (!gameWords.length) return alert("Введите слова!");
+
+            baseSpeed = parseFloat(document.getElementById('speed-select').value);
+            currentSpeed = baseSpeed;
+            soundEnabled = document.getElementById('sound-select').value === 'on';
+
+            playSound('start');
+
+            document.getElementById('menu-screen').style.display = 'none';
+            gameActive = true;
+            spawnWord();
+            requestAnimationFrame(gameLoop);
+        }
+
+        function spawnWord() {
+            currentWord = gameWords[Math.floor(Math.random() * gameWords.length)];
+            wordEl.innerText = currentWord.t;
+            posY = -50;
+            column = 1;
+            updateUI();
+        }
+
+        function updateUI() {
+            const containerWidth = document.getElementById('game-container').offsetWidth;
+            const colWidth = containerWidth / 3;
+            wordEl.style.left = (column * colWidth + (colWidth / 2) - (wordEl.offsetWidth / 2)) + 'px';
+            wordEl.style.top = posY + 'px';
+        }
+
+        function handleMove(dir) {
+            if (!gameActive) return;
+            const prevCol = column;
+            column = Math.max(0, Math.min(2, column + dir));
+            if (prevCol !== column) {
+                playSound('move');
+                updateUI();
+            }
+        }
+
+        function gameLoop() {
+            if (!gameActive) return;
+            
+            posY += currentSpeed;
+            
+            const containerHeight = document.getElementById('game-container').offsetHeight;
+            const stackHeight = stacks[column] * 24; 
+            const stopY = (containerHeight - 50) - stackHeight - wordEl.offsetHeight;
+
+            if (posY >= stopY) {
+                posY = stopY;
+                updateUI();
+                
+                if (column === currentWord.c) {
+                    playSound('success');
+                    score += 10;
+                    scoreEl.innerText = "SCORE: " + score;
+                    currentSpeed += 0.01;
+                    spawnWord();
+                } else {
+                    playSound('error');
+                    triggerShake();
+                    addBlockToStack(column, currentWord);
+                    if (gameActive) spawnWord();
+                }
+            } else {
+                updateUI();
+            }
+            
+            if (gameActive) requestAnimationFrame(gameLoop);
+        }
+
+        function addBlockToStack(col, wordObj) {
+            const stackEl = document.getElementById(`stack-${col}`);
+            const block = document.createElement('div');
+            block.className = 'stacked-block';
+            block.innerText = wordObj.t;
+            block.style.background = colors[wordObj.c];
+            stackEl.appendChild(block);
+            
+            stacks[col]++;
+
+            if (stacks[col] >= MAX_STACK) {
+                gameActive = false;
+                document.getElementById('game-over').style.display = 'flex';
+                document.getElementById('final-score').innerText = score;
+            }
+        }
+
+        function triggerShake() {
+            consoleBody.classList.add('shake');
+            setTimeout(() => consoleBody.classList.remove('shake'), 200);
+        }
+
+        window.addEventListener('keydown', (e) => {
+            if (!gameActive) return;
+            if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') handleMove(-1);
+            if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') handleMove(1);
+        });
+
+        document.addEventListener('touchstart', (e) => {
+            if (e.touches.length > 1) e.preventDefault();
+        }, { passive: false });
+    </script>
+</body>
+</html>
